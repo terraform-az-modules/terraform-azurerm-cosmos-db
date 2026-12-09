@@ -5,18 +5,13 @@ provider "azurerm" {
 
 data "azurerm_client_config" "current" {}
 
-locals {
-  name        = "app"
-  environment = "test"
-  label_order = ["name", "environment"]
-}
 
 ##-----------------------------------------------------------------------------
 ## Resource Group
 ##-----------------------------------------------------------------------------
 module "resource_group" {
   source      = "terraform-az-modules/resource-group/azurerm"
-  version     = "1.0.3"
+  version     = "1.0.4"
   name        = "test"
   environment = "stage"
   label_order = ["environment", "name", "location"]
@@ -28,7 +23,7 @@ module "resource_group" {
 ##-----------------------------------------------------------------------------
 module "vnet" {
   source              = "terraform-az-modules/vnet/azurerm"
-  version             = "1.0.3"
+  version             = "1.0.4"
   name                = "app"
   environment         = "qa"
   label_order         = ["name", "environment", "location"]
@@ -42,7 +37,7 @@ module "vnet" {
 ##-----------------------------------------------------------------------------
 module "subnet" {
   source               = "terraform-az-modules/subnet/azurerm"
-  version              = "1.0.1"
+  version              = "1.0.4"
   environment          = "qa"
   resource_group_name  = module.resource_group.resource_group_name
   location             = module.resource_group.resource_group_location
@@ -74,7 +69,7 @@ module "subnet" {
 ##-----------------------------------------------------------------------------
 module "private-dns-zone" {
   source              = "terraform-az-modules/private-dns/azurerm"
-  version             = "1.0.4"
+  version             = "1.0.8"
   resource_group_name = module.resource_group.resource_group_name
   location            = module.resource_group.resource_group_location
   label_order         = ["name", "environment", "location"]
@@ -93,7 +88,7 @@ module "private-dns-zone" {
 ##-----------------------------------------------------------------------------
 module "log-analytics" {
   source              = "terraform-az-modules/log-analytics/azurerm"
-  version             = "1.0.2"
+  version             = "2.1.1"
   name                = "core"
   environment         = "dev"
   label_order         = ["name", "environment", "location"]

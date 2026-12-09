@@ -588,8 +588,9 @@ variable "permissions_data_actions" {
 }
 
 variable "role_type" {
-  type    = string
-  default = "CustomRole"
+  description = "Type of the Cosmos DB SQL role definition: BuiltInRole or CustomRole."
+  type        = string
+  default     = "CustomRole"
 }
 
 variable "operation_type" {
@@ -676,8 +677,9 @@ variable "sql_partition_key_version" {
 }
 
 variable "partition_key_path" {
-  type    = string
-  default = "/Example"
+  description = "Partition key path of the Gremlin graph."
+  type        = string
+  default     = "/Example"
 }
 
 variable "index_policy_settings" {
@@ -899,8 +901,9 @@ variable "cmk_encryption_enabled" {
 }
 
 variable "key_vault_id" {
-  type    = string
-  default = null
+  description = "ID of the Key Vault that holds the customer managed key. Required when cmk_encryption_enabled is true."
+  type        = string
+  default     = null
 }
 
 variable "expiration_date" {
@@ -940,6 +943,7 @@ variable "rotation_policy_enabled" {
 }
 
 variable "rotation_policy" {
+  description = "Rotation policies for the customer managed key, used when rotation_policy_enabled is true."
   type = map(object({
     time_before_expiry   = string
     expire_after         = string

@@ -167,7 +167,7 @@ resource "azurerm_monitor_diagnostic_setting" "cosmosdb_law" {
   }
 
   lifecycle {
-    ignore_changes = [enabled_metric,enabled_log]
+    ignore_changes = [enabled_metric, enabled_log]
   }
 }
 

@@ -2,17 +2,17 @@
 ## Outputs
 ##-----------------------------------------------------------------------------
 output "cosmos_account_id" {
-  value       = azurerm_cosmosdb_account.db[0].id
+  value       = try(azurerm_cosmosdb_account.db[0].id, null)
   description = "ID of the Cosmos DB account."
 }
 
 output "cosmos_account_name" {
-  value       = azurerm_cosmosdb_account.db[0].name
+  value       = try(azurerm_cosmosdb_account.db[0].name, null)
   description = "Name of the Cosmos DB account."
 }
 
 output "cosmos_account_endpoint" {
-  value       = azurerm_cosmosdb_account.db[0].endpoint
+  value       = try(azurerm_cosmosdb_account.db[0].endpoint, null)
   description = "Primary endpoint of the Cosmos DB account."
 }
 
@@ -42,21 +42,21 @@ output "cassandra_keyspace_name" {
 }
 
 output "cosmos_account_read_endpoints" {
-  value       = azurerm_cosmosdb_account.db[0].read_endpoints
+  value       = try(azurerm_cosmosdb_account.db[0].read_endpoints, null)
   description = "Read endpoints of the Cosmos DB account."
 }
 
 output "cosmos_account_write_endpoints" {
-  value       = azurerm_cosmosdb_account.db[0].write_endpoints
+  value       = try(azurerm_cosmosdb_account.db[0].write_endpoints, null)
   description = "Write endpoints of the Cosmos DB account."
 }
 
 output "cosmos_account_identity" {
-  value       = azurerm_cosmosdb_account.db[0].identity
+  value       = try(azurerm_cosmosdb_account.db[0].identity, null)
   description = "Managed identity of the Cosmos DB account."
 }
 
 output "cosmos_account_consistency_policy" {
-  value       = azurerm_cosmosdb_account.db[0].consistency_policy
+  value       = try(azurerm_cosmosdb_account.db[0].consistency_policy, null)
   description = "Consistency policy of the Cosmos DB account."
 }
