@@ -13,7 +13,7 @@ module "labels" {
   deployment_mode = var.deployment_mode
   extra_tags      = var.extra_tags
 }
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Account resource for managing the Azure Cosmos DB instance
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_account" "db" {
@@ -120,8 +120,8 @@ resource "azurerm_cosmosdb_account" "db" {
   ]
 }
 
-##----------------------------------------------------------------------------- 
-## Private endpoint configuration 
+##-----------------------------------------------------------------------------
+## Private endpoint configuration
 ##-----------------------------------------------------------------------------
 resource "azurerm_private_endpoint" "pep" {
   count               = var.enabled && var.enable_private_endpoint ? 1 : 0
@@ -150,7 +150,7 @@ resource "azurerm_private_endpoint" "pep" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Diagnostic settings for Cosmos DB monitoring
 ##-----------------------------------------------------------------------------
 resource "azurerm_monitor_diagnostic_setting" "cosmosdb_law" {
@@ -181,7 +181,7 @@ resource "azurerm_monitor_diagnostic_setting" "cosmosdb_law" {
 
 ##-----------------------------------------------------------------------------
 ## Timer: Wait for RBAC propagation before creating Cosmos DB
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 resource "time_sleep" "wait_for_rbac" {
   count           = var.enabled && var.cmk_encryption_enabled && var.key_vault_rbac_auth_enabled ? 1 : 0
   create_duration = "60s" # Waits 60 seconds for permissions to sync
@@ -190,8 +190,8 @@ resource "time_sleep" "wait_for_rbac" {
   depends_on = [azurerm_role_assignment.identity_assigned]
 }
 
-##----------------------------------------------------------------------------- 
-## Key Vault - Creates a key vault that will be used for encryption.  
+##-----------------------------------------------------------------------------
+## Key Vault - Creates a key vault that will be used for encryption.
 ##-----------------------------------------------------------------------------
 resource "azurerm_key_vault_key" "kvkey" {
   #checkov:skip=CKV_AZURE_112: key_type is the caller's choice (RSA-HSM needs a Premium vault); default RSA kept for compatibility
@@ -219,7 +219,7 @@ resource "azurerm_key_vault_key" "kvkey" {
 }
 
 ##-------------------------------------------------------------------------------------
-## User Assigned Identity - Create user assigned identity in your azure environment.     
+## User Assigned Identity - Create user assigned identity in your azure environment.
 ##-------------------------------------------------------------------------------------
 resource "azurerm_user_assigned_identity" "identity" {
   count               = var.enabled && var.cmk_encryption_enabled ? 1 : 0
@@ -230,7 +230,7 @@ resource "azurerm_user_assigned_identity" "identity" {
 }
 
 ##-----------------------------------------------------------------------------------------------------------------------
-## Below resource will assign 'Key Vault Crypto Service Encryption User' role to user assigned identity created above. 
+## Below resource will assign 'Key Vault Crypto Service Encryption User' role to user assigned identity created above.
 ##-----------------------------------------------------------------------------------------------------------------------
 resource "azurerm_role_assignment" "identity_assigned" {
   depends_on           = [azurerm_user_assigned_identity.identity]
@@ -242,7 +242,7 @@ resource "azurerm_role_assignment" "identity_assigned" {
 
 ##-------------------------------------------------------------------------------------------------------------
 ## Below resource will provide user access on key vault based on role base access in azure environment.
-## if rbac is enabled then below resource will create. 
+## if rbac is enabled then below resource will create.
 ##-------------------------------------------------------------------------------------------------------------
 resource "azurerm_role_assignment" "rbac_keyvault_crypto_officer" {
   for_each = toset(var.key_vault_rbac_auth_enabled && var.enabled && var.cmk_encryption_enabled ? var.admin_objects_ids : [])

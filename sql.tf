@@ -1,4 +1,4 @@
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Container resource for managing SQL containers within Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_container" "example" {
@@ -43,7 +43,7 @@ resource "azurerm_cosmosdb_sql_container" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Database resource for managing SQL databases within Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_database" "example" {
@@ -71,7 +71,7 @@ resource "azurerm_cosmosdb_sql_database" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Dedicated Gateway resource for managing dedicated gateway instances for SQL APIs
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_dedicated_gateway" "example" {
@@ -91,7 +91,7 @@ resource "azurerm_cosmosdb_sql_dedicated_gateway" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Function resource for managing stored SQL functions in Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_function" "example" {
@@ -112,7 +112,7 @@ resource "azurerm_cosmosdb_sql_function" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Role Definition resource for managing SQL role definitions
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_role_definition" "example" {
@@ -133,7 +133,7 @@ resource "azurerm_cosmosdb_sql_role_definition" "example" {
 ##-----------------------------------------------------------------------------
 resource "random_uuid" "sql_role_assignment" {}
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Role Assignment resource for assigning roles to principals
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_role_assignment" "example" {
@@ -158,7 +158,7 @@ resource "azurerm_cosmosdb_sql_role_assignment" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Stored Procedure resource for managing SQL stored procedures
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_stored_procedure" "example" {
@@ -182,7 +182,7 @@ resource "azurerm_cosmosdb_sql_stored_procedure" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB SQL Trigger resource for managing SQL triggers in Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_sql_trigger" "example" {

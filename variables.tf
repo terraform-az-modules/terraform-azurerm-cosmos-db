@@ -614,7 +614,7 @@ variable "postgresql_node_configurations" {
   description = "A map of PostgreSQL node configurations (key = configuration name, value = configuration value)."
   type        = map(string)
   default     = {}
-  # Example input: 
+  # Example input:
   # {
   #   "array_nulls"     = "on"
   #   "backslash_quote" = "on"

@@ -75,4 +75,3 @@ jobs:
 
             git push origin HEAD:${{ github.ref_name }}
           fi
-

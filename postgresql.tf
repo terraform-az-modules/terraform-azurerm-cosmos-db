@@ -1,4 +1,4 @@
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB PostgreSQL Cluster resource for managing PostgreSQL clusters within Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_postgresql_cluster" "example" {
@@ -37,7 +37,7 @@ resource "azurerm_cosmosdb_postgresql_cluster" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB PostgreSQL Cluster resource for managing PostgreSQL clusters within Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_postgresql_cluster" "replica_cluster" {
@@ -80,7 +80,7 @@ resource "azurerm_cosmosdb_postgresql_cluster" "replica_cluster" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB PostgreSQL Firewall Rule resource for managing firewall rules for PostgreSQL clusters
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_postgresql_firewall_rule" "example" {
@@ -88,7 +88,7 @@ resource "azurerm_cosmosdb_postgresql_firewall_rule" "example" {
   #    Logic: If enabled, loop. If not, return empty map {}.
   for_each = var.enabled && var.postgresql_enable ? { for r in var.ip_ranges : r.start_ip_address => r } : {}
 
-  # 2. Generate a unique name for each rule. 
+  # 2. Generate a unique name for each rule.
   #    We replace dots in the IP (10.0.0.1) with dashes (10-0-0-1) to make it Azure-compliant.
   name = format("%s-acpfr-%s", module.labels.id, replace(each.key, ".", "-"))
 
@@ -110,7 +110,7 @@ resource "azurerm_cosmosdb_postgresql_firewall_rule" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB PostgreSQL Node Configuration resource for managing configuration of PostgreSQL nodes
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_postgresql_node_configuration" "example" {
@@ -132,7 +132,7 @@ resource "azurerm_cosmosdb_postgresql_node_configuration" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB PostgreSQL Role resource for managing PostgreSQL roles
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_postgresql_role" "example" {
@@ -142,7 +142,7 @@ resource "azurerm_cosmosdb_postgresql_role" "example" {
   password   = var.password
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Private Endpoint for Cosmos DB for PostgreSQL
 ##-----------------------------------------------------------------------------
 resource "azurerm_private_endpoint" "pep_postgres" {

@@ -1,4 +1,4 @@
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Cassandra Cluster resource for managing Cassandra clusters
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_cassandra_cluster" "example" {
@@ -31,7 +31,7 @@ resource "azurerm_cosmosdb_cassandra_cluster" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Cassandra Data Center resource for managing Cassandra DC
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_cassandra_datacenter" "example" {
@@ -48,7 +48,7 @@ resource "azurerm_cosmosdb_cassandra_datacenter" "example" {
   disk_sku                       = var.disk_sku
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Cassandra Keyspace resource for managing keyspaces in Cassandra
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_cassandra_keyspace" "example" {
@@ -77,7 +77,7 @@ resource "azurerm_cosmosdb_cassandra_keyspace" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Cassandra Table resource for managing tables in a keyspace
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_cassandra_table" "example" {
