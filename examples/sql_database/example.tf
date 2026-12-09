@@ -5,10 +5,6 @@ provider "azurerm" {
 provider "random" {}
 
 data "azurerm_client_config" "current" {}
-data "azuread_service_principal" "example" {
-  display_name = "Azure Cosmos DB"
-}
-
 
 ##-----------------------------------------------------------------------------
 ## Resource Group
@@ -124,7 +120,6 @@ module "CosmosDB" {
   environment                       = "qa"
   location                          = module.resource_group.resource_group_location
   virtual_network_id                = module.vnet.vnet_id
-  role_principal_id                 = data.azuread_service_principal.example.object_id
   private_endpoint_subnet_id        = module.subnet.subnet_ids.subnet1
   user_object_id                    = data.azurerm_client_config.current.object_id
   enable_sql_database               = true

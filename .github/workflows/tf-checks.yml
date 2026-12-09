@@ -13,6 +13,13 @@ jobs:
     with:
       working_directory: './examples/basic/'
       provider: none
+  complete-example:
+    permissions:
+      contents: read
+    uses: clouddrove/github-shared-workflows/.github/workflows/smurf-tf-checks.yml@v2
+    with:
+      working_directory: './examples/complete/'
+      provider: none
   casandra-example:
     permissions:
       contents: read

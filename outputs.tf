@@ -60,3 +60,32 @@ output "cosmos_account_consistency_policy" {
   value       = try(azurerm_cosmosdb_account.db[0].consistency_policy, null)
   description = "Consistency policy of the Cosmos DB account."
 }
+
+##-----------------------------------------------------------------------------
+## Standard outputs (Azure module standard item 2)
+##-----------------------------------------------------------------------------
+output "resource_id" {
+  value       = try(azurerm_cosmosdb_account.db[0].id, null)
+  description = "Resource ID of the Cosmos DB account."
+}
+
+output "name" {
+  value       = try(azurerm_cosmosdb_account.db[0].name, null)
+  description = "Name of the Cosmos DB account."
+}
+
+output "resource" {
+  value       = try(azurerm_cosmosdb_account.db[0], null)
+  description = "The whole Cosmos DB account object. Sensitive: it holds the account keys and connection strings."
+  sensitive   = true
+}
+
+output "private_endpoints" {
+  value       = merge(azurerm_private_endpoint.this_managed_dns_zone_groups, azurerm_private_endpoint.this_unmanaged_dns_zone_groups)
+  description = "Private endpoints created from `private_endpoints`, keyed like the input."
+}
+
+output "system_assigned_principal_id" {
+  value       = try(azurerm_cosmosdb_account.db[0].identity[0].principal_id, null)
+  description = "Principal ID of the account's system assigned identity, null when it has none."
+}

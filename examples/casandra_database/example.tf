@@ -3,11 +3,6 @@ provider "azurerm" {
 }
 
 data "azurerm_client_config" "current" {}
-data "azuread_service_principal" "cosmosdb" {
-  display_name = "Azure Cosmos DB"
-}
-
-
 
 ##-----------------------------------------------------------------------------
 ## Resource Group
@@ -127,7 +122,6 @@ module "CosmosDB" {
   name                           = "test"
   environment                    = "prod"
   virtual_network_id             = module.vnet.vnet_id
-  role_principal_id              = data.azuread_service_principal.cosmosdb.object_id
   delegated_management_subnet_id = module.subnet.subnet_ids.subnet2
   user_object_id                 = data.azurerm_client_config.current.object_id
   cassandra_enable               = true

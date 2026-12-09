@@ -66,4 +66,23 @@ locals {
     var.capabilities,
     lookup(local.api_capabilities, local.effective_api_type, [])
   ))
+
+  # Role definition IDs contain this path; anything else is a role name.
+  role_definition_resource_substring = "/providers/Microsoft.Authorization/roleDefinitions"
+
+  # Managed identities (standard item 7), backwards compatible with the
+  # CMK-driven identity the module always set.
+  managed_identities_set = var.managed_identities.system_assigned || length(var.managed_identities.user_assigned_resource_ids) > 0
+  cmk_identity_ids       = var.enabled && var.cmk_encryption_enabled ? [azurerm_user_assigned_identity.identity[0].id] : []
+  system_assigned        = local.managed_identities_set ? var.managed_identities.system_assigned : !var.cmk_encryption_enabled
+  user_assigned_identity_ids = concat(
+    local.managed_identities_set ? tolist(var.managed_identities.user_assigned_resource_ids) : [],
+    local.cmk_identity_ids,
+  )
+  # Built from inputs only, so the type is known at plan.
+  has_user_assigned = (local.managed_identities_set && length(var.managed_identities.user_assigned_resource_ids) > 0) || (var.enabled && var.cmk_encryption_enabled)
+  identity_type = join(", ", compact([
+    local.system_assigned ? "SystemAssigned" : "",
+    local.has_user_assigned ? "UserAssigned" : "",
+  ]))
 }

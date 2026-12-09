@@ -40,6 +40,7 @@ updates:
   - package-ecosystem: "terraform" # See documentation for possible values
     directories: # Every example dir with module calls
       - "/examples/casandra_database"
+      - "/examples/complete"
       - "/examples/gremlin_database"
       - "/examples/mongo_database"
       - "/examples/postgresql_database"

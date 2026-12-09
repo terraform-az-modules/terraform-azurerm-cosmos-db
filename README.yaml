@@ -54,3 +54,41 @@ usage: |-
     ]
   }
   ```
+
+  ### Standard interfaces
+
+  `lock`, `role_assignments`, `diagnostic_settings`, `private_endpoints` and `managed_identities` follow the
+  Azure Verified Modules shapes. They replace `enable_private_endpoint` and `diagnostic_settings_enabled`
+  (with `log_analytics_workspace_id`, `diagnostic_logs`, `diagnostic_metrics`), which still work and are
+  listed in `deprecated_variables.tf`. See `examples/complete` for every feature in one call.
+
+  ```hcl
+  module "cosmos-db" {
+    source              = "terraform-az-modules/cosmos-db/azurerm"
+    name                = "app"
+    environment         = "test"
+    location            = "canadacentral"
+    resource_group_name = "rg-app-test"
+    geo_location        = [{ location = "canadacentral", failover_priority = 0 }]
+
+    lock = { kind = "CanNotDelete" }
+
+    private_endpoints = {
+      sql = {
+        subnet_resource_id            = "<subnet id>"
+        private_dns_zone_resource_ids = ["<privatelink.documents.azure.com zone id>"]
+      }
+    }
+
+    diagnostic_settings = {
+      law = { workspace_resource_id = "<log analytics workspace id>" }
+    }
+
+    role_assignments = {
+      reader = {
+        role_definition_id_or_name = "Cosmos DB Account Reader Role"
+        principal_id               = "<object id>"
+      }
+    }
+  }
+  ```

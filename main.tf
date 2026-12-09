@@ -94,15 +94,19 @@ resource "azurerm_cosmosdb_account" "db" {
     }
   }
   # Managed identity:
-  # - CMK enabled  -> UserAssigned
-  # - CMK disabled -> SystemAssigned
+  # - managed_identities unset: as before, CMK on -> the module's user
+  #   assigned identity, CMK off -> SystemAssigned.
+  # - managed_identities set: exactly what it asks for, plus the module's
+  #   CMK identity when CMK is on.
   identity {
-    type = var.cmk_encryption_enabled ? "UserAssigned" : "SystemAssigned"
-
-    identity_ids = var.cmk_encryption_enabled ? [azurerm_user_assigned_identity.identity[0].id] : null
+    type         = local.identity_type
+    identity_ids = local.has_user_assigned ? local.user_assigned_identity_ids : null
   }
 
   key_vault_key_id = var.cmk_encryption_enabled ? azurerm_key_vault_key.kvkey[0].versionless_id : null
+  # CMK is read through the module's user assigned identity, which is the one
+  # granted on the Key Vault; without this Azure uses FirstPartyIdentity.
+  default_identity_type = var.cmk_encryption_enabled ? format("UserAssignedIdentity=%s", azurerm_user_assigned_identity.identity[0].id) : null
 
 
   tags = module.labels.tags
@@ -175,6 +179,7 @@ resource "azurerm_monitor_diagnostic_setting" "cosmosdb_law" {
 ## Timer: Wait for RBAC propagation before creating Cosmos DB
 ##----------------------------------------------------------------------------- 
 resource "time_sleep" "wait_for_rbac" {
+  count           = var.enabled && var.cmk_encryption_enabled && var.key_vault_rbac_auth_enabled ? 1 : 0
   create_duration = "60s" # Waits 60 seconds for permissions to sync
 
   # This ensures the timer starts ONLY after the role is assigned
