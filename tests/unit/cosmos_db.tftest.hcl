@@ -338,6 +338,11 @@ run "private_endpoints_unmanaged_dns" {
     condition     = azurerm_private_endpoint.this_unmanaged_dns_zone_groups["primary"].private_service_connection[0].subresource_names == tolist(["MongoDB"])
     error_message = "A MongoDB account's endpoint defaults to the MongoDB subresource."
   }
+
+  assert {
+    condition     = keys(output.private_endpoints) == ["primary"] && keys(output.private_endpoints["primary"]) == ["id", "name", "private_ip_address"]
+    error_message = "The private_endpoints output returns id, name and private_ip_address per endpoint, not the whole resource."
+  }
 }
 
 run "invalid_lock_kind" {
@@ -360,4 +365,90 @@ run "diagnostic_setting_without_destination" {
   }
 
   expect_failures = [var.diagnostic_settings]
+}
+
+# customer_managed_key: an existing key and identity, nothing created for CMK.
+run "customer_managed_key" {
+  command = plan
+
+  override_data {
+    target = data.azurerm_key_vault_key.cmk[0]
+    values = {
+      versionless_id = "https://kv-app-test.vault.azure.net/keys/cmk-app"
+    }
+  }
+
+  variables {
+    customer_managed_key = {
+      key_vault_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.KeyVault/vaults/kv-app-test"
+      key_name              = "cmk-app"
+      user_assigned_identity = {
+        resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uai-cmk"
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].key_vault_key_id == "https://kv-app-test.vault.azure.net/keys/cmk-app"
+    error_message = "The account must use the versionless ID of the given key."
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].default_identity_type == "UserAssignedIdentity=/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uai-cmk"
+    error_message = "The given identity must be the account's default identity."
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].identity[0].type == "UserAssigned"
+    error_message = "With customer_managed_key and its identity, the account has that user assigned identity only."
+  }
+
+  assert {
+    condition     = length(azurerm_key_vault_key.kvkey) == 0 && length(azurerm_user_assigned_identity.identity) == 0 && length(azurerm_role_assignment.identity_assigned) == 0 && length(time_sleep.wait_for_rbac) == 0
+    error_message = "customer_managed_key must not create a key, identity, role assignment or RBAC wait."
+  }
+}
+
+# customer_managed_key without an identity: Azure's first party identity.
+run "customer_managed_key_first_party" {
+  command = plan
+
+  override_data {
+    target = data.azurerm_key_vault_key.cmk[0]
+    values = {
+      versionless_id = "https://kv-app-test.vault.azure.net/keys/cmk-app"
+    }
+  }
+
+  variables {
+    customer_managed_key = {
+      key_vault_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.KeyVault/vaults/kv-app-test"
+      key_name              = "cmk-app"
+    }
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].key_vault_key_id == "https://kv-app-test.vault.azure.net/keys/cmk-app"
+    error_message = "The account must use the versionless ID of the given key."
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].identity[0].type == "SystemAssigned"
+    error_message = "Without a CMK identity the account keeps its system assigned identity."
+  }
+}
+
+run "customer_managed_key_and_module_cmk" {
+  command = plan
+
+  variables {
+    cmk_encryption_enabled = true
+    key_vault_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.KeyVault/vaults/kv-app-test"
+    customer_managed_key = {
+      key_vault_resource_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.KeyVault/vaults/kv-app-test"
+      key_name              = "cmk-app"
+    }
+  }
+
+  expect_failures = [var.customer_managed_key]
 }

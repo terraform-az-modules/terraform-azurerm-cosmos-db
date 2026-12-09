@@ -17,5 +17,5 @@ jobs:
     uses: clouddrove/github-shared-workflows/.github/workflows/security-checkov.yml@v2
     with:
       directory: '.'
-      continue_on_error: 'true'
-      skip_check: 'CKV_TF_1, CKV_AZURE_140, CKV_AZURE_101, CKV_AZURE_99, CKV_AZURE_112, CKV_AZURE_140, CKV_AZURE_101, CKV_AZURE_112'
+      continue_on_error: 'false'
+      skip_check: 'CKV_TF_1'

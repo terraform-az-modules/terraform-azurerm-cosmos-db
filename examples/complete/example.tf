@@ -61,11 +61,16 @@ module "private_dns_zone" {
       resource_type = "cosmos_db"
       vnet_ids      = [module.vnet.vnet_id]
     },
+    {
+      resource_type = "key_vault"
+      vnet_ids      = [module.vnet.vnet_id]
+    },
   ]
 }
 
 ##-----------------------------------------------------------------------------
-## Key Vault for the customer managed key (RBAC)
+## Key Vault for the customer managed key (RBAC), reachable only through
+## its private endpoint in the pe subnet
 ##-----------------------------------------------------------------------------
 module "vault" {
   source                        = "terraform-az-modules/key-vault/azurerm"
@@ -76,13 +81,12 @@ module "vault" {
   resource_group_name           = module.resource_group.resource_group_name
   location                      = module.resource_group.resource_group_location
   subnet_id                     = module.subnet.subnet_ids.pe
-  public_network_access_enabled = true
+  public_network_access_enabled = false
   sku_name                      = "premium"
-  enable_private_endpoint       = false
+  private_dns_zone_ids          = module.private_dns_zone.private_dns_zone_ids.key_vault
   network_acls = {
     bypass         = "AzureServices"
     default_action = "Deny"
-    ip_rules       = ["0.0.0.0/0"]
   }
   reader_objects_ids = {
     "Key Vault Administrator" = {

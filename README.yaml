@@ -62,6 +62,10 @@ usage: |-
   (with `log_analytics_workspace_id`, `diagnostic_logs`, `diagnostic_metrics`), which still work and are
   listed in `deprecated_variables.tf`. See `examples/complete` for every feature in one call.
 
+  `customer_managed_key` encrypts the account with an existing Key Vault key and, optionally, an existing
+  user assigned identity that you have granted access to the key. `cmk_encryption_enabled` instead creates
+  the key, the identity and its role assignment in the module. Use one or the other.
+
   ```hcl
   module "cosmos-db" {
     source              = "terraform-az-modules/cosmos-db/azurerm"

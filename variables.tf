@@ -1095,3 +1095,33 @@ Managed identities of the Cosmos DB account.
 Left at the default `{}`, the account keeps its earlier behaviour: system assigned without CMK, the module's own user assigned identity with CMK. The module's CMK identity is always added when `cmk_encryption_enabled = true`.
 DESCRIPTION
 }
+
+variable "customer_managed_key" {
+  type = object({
+    key_vault_resource_id = string
+    key_name              = string
+    user_assigned_identity = optional(object({
+      resource_id = string
+    }), null)
+  })
+  default     = null
+  description = <<DESCRIPTION
+Customer managed key from an existing Key Vault key (standard item 8). Default `null` (no CMK from this input).
+
+- `key_vault_resource_id` - (Required) Resource ID of the Key Vault that holds the key.
+- `key_name` - (Required) Name of the key. Cosmos DB takes a versionless key, so the newest version is always used.
+- `user_assigned_identity` - (Optional) Identity that reads the key. `resource_id` is attached to the account and set as its default identity. Left `null`, Azure uses the Cosmos DB first party identity.
+
+The caller grants the identity access to the key (for example `Key Vault Crypto Service Encryption User`). Use this or `cmk_encryption_enabled` (the module creates the key and identity), not both.
+DESCRIPTION
+
+  validation {
+    condition     = var.customer_managed_key == null || !var.cmk_encryption_enabled
+    error_message = "Set either customer_managed_key or cmk_encryption_enabled, not both."
+  }
+
+  validation {
+    condition     = var.customer_managed_key == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.KeyVault/vaults/[^/]+$", var.customer_managed_key.key_vault_resource_id))
+    error_message = "customer_managed_key.key_vault_resource_id must be a Key Vault resource ID."
+  }
+}

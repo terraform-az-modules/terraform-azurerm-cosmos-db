@@ -81,8 +81,14 @@ output "resource" {
 }
 
 output "private_endpoints" {
-  value       = merge(azurerm_private_endpoint.this_managed_dns_zone_groups, azurerm_private_endpoint.this_unmanaged_dns_zone_groups)
-  description = "Private endpoints created from `private_endpoints`, keyed like the input."
+  value = {
+    for k, v in merge(azurerm_private_endpoint.this_managed_dns_zone_groups, azurerm_private_endpoint.this_unmanaged_dns_zone_groups) : k => {
+      id                 = v.id
+      name               = v.name
+      private_ip_address = try(v.private_service_connection[0].private_ip_address, null)
+    }
+  }
+  description = "Private endpoints created from `private_endpoints`, keyed like the input: `id`, `name` and `private_ip_address` of each."
 }
 
 output "system_assigned_principal_id" {

@@ -17,6 +17,9 @@ module "labels" {
 ## Cosmos DB Account resource for managing the Azure Cosmos DB instance
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_account" "db" {
+  #checkov:skip=CKV_AZURE_99: public access stays on by default until the next major (#23); callers turn it off with public_network_access_enabled = false
+  #checkov:skip=CKV_AZURE_101: public access stays on by default until the next major (#23); callers turn it off with public_network_access_enabled = false
+  #checkov:skip=CKV_AZURE_140: checkov reads the removed local_authentication_disabled argument; the module sets local_authentication_enabled = false by default
   count                                 = var.enabled ? 1 : 0
   name                                  = var.resource_position_prefix ? format("cosmos-%s", local.name) : format("%s-cosmos", local.name)
   location                              = var.location
@@ -103,10 +106,11 @@ resource "azurerm_cosmosdb_account" "db" {
     identity_ids = local.has_user_assigned ? local.user_assigned_identity_ids : null
   }
 
-  key_vault_key_id = var.cmk_encryption_enabled ? azurerm_key_vault_key.kvkey[0].versionless_id : null
-  # CMK is read through the module's user assigned identity, which is the one
-  # granted on the Key Vault; without this Azure uses FirstPartyIdentity.
-  default_identity_type = var.cmk_encryption_enabled ? format("UserAssignedIdentity=%s", azurerm_user_assigned_identity.identity[0].id) : null
+  key_vault_key_id = local.cmk_key_versionless_id
+  # CMK is read through the user assigned identity granted on the Key Vault
+  # (the module's own, or customer_managed_key.user_assigned_identity);
+  # without one Azure uses FirstPartyIdentity.
+  default_identity_type = local.cmk_identity_id != null ? format("UserAssignedIdentity=%s", local.cmk_identity_id) : null
 
 
   tags = module.labels.tags
@@ -190,6 +194,7 @@ resource "time_sleep" "wait_for_rbac" {
 ## Key Vault - Creates a key vault that will be used for encryption.  
 ##-----------------------------------------------------------------------------
 resource "azurerm_key_vault_key" "kvkey" {
+  #checkov:skip=CKV_AZURE_112: key_type is the caller's choice (RSA-HSM needs a Premium vault); default RSA kept for compatibility
   depends_on      = [azurerm_role_assignment.identity_assigned, azurerm_role_assignment.rbac_keyvault_crypto_officer]
   count           = var.enabled && var.cmk_encryption_enabled ? 1 : 0
   name            = var.resource_position_prefix ? format("kvk-%s", local.name) : format("%s-kvk", local.name)
