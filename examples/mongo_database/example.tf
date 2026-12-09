@@ -84,12 +84,17 @@ module "private-dns-zone" {
       resource_type = "cosmos_db_mongo"
       vnet_ids      = [module.vnet.vnet_id]
     },
+    {
+      resource_type = "key_vault"
+      vnet_ids      = [module.vnet.vnet_id]
+    },
   ]
 }
 
-##------------------------------------------------------------------------------
-## Key Vault
-## ------------------------------------------------------------------------------
+##-----------------------------------------------------------------------------
+## Key Vault for the customer managed key, reachable only through its
+## private endpoint in subnet1
+##-----------------------------------------------------------------------------
 module "vault" {
   source                        = "terraform-az-modules/key-vault/azurerm"
   version                       = "3.2.1"
@@ -99,14 +104,12 @@ module "vault" {
   resource_group_name           = module.resource_group.resource_group_name
   location                      = module.resource_group.resource_group_location
   subnet_id                     = module.subnet.subnet_ids.subnet1
-  public_network_access_enabled = true
+  public_network_access_enabled = false
   sku_name                      = "standard"
-  enable_private_endpoint       = false
-  # private_dns_zone_ids          = module.private_dns_zone.private_dns_zone_ids.key_vault
+  private_dns_zone_ids          = module.private-dns-zone.private_dns_zone_ids.key_vault
   network_acls = {
     bypass         = "AzureServices"
-    default_action = "Allow"
-    ip_rules       = ["0.0.0.0/0"]
+    default_action = "Deny"
   }
   reader_objects_ids = {
     "Key Vault Administrator" = {
@@ -115,7 +118,6 @@ module "vault" {
     }
   }
   diagnostic_setting_enable = false
-  # log_analytics_workspace_id = module.log-analytics.workspace_id
 }
 
 ##-----------------------------------------------------------------------------
