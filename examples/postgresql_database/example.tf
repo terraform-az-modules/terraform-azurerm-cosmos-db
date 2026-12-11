@@ -97,6 +97,28 @@ module "log-analytics" {
 }
 
 ##-----------------------------------------------------------------------------
+## Passwords for the PostgreSQL administrator and role. The module has no
+## password defaults; in real use read them from a secret store.
+##-----------------------------------------------------------------------------
+resource "random_password" "administrator" {
+  length      = 24
+  special     = true
+  min_lower   = 1
+  min_upper   = 1
+  min_numeric = 1
+  min_special = 1
+}
+
+resource "random_password" "role" {
+  length      = 24
+  special     = true
+  min_lower   = 1
+  min_upper   = 1
+  min_numeric = 1
+  min_special = 1
+}
+
+##-----------------------------------------------------------------------------
 ## Cosmos DB module call
 ## Deploy the Cosmos DB instance in the specified resource group and vnet.
 ##-----------------------------------------------------------------------------
@@ -110,6 +132,8 @@ module "CosmosDB" {
   role_principal_id                 = data.azurerm_client_config.current.object_id
   user_object_id                    = data.azurerm_client_config.current.object_id
   postgresql_enable                 = true
+  administrator_login_password      = random_password.administrator.result
+  password                          = random_password.role.result
   is_virtual_network_filter_enabled = true
   virtual_network_rule = [
     {

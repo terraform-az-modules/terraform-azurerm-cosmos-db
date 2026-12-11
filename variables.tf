@@ -117,8 +117,8 @@ variable "kind" {
 
 variable "ip_range_filter" {
   type        = list(string)
-  default     = ["55.0.1.0/24"]
-  description = "A set of IP addresses or IP address ranges in CIDR form to be included as the allowed list of client IPs for the Cosmos DB account."
+  default     = []
+  description = "A set of IP addresses or IP address ranges in CIDR form to be included as the allowed list of client IPs for the Cosmos DB account. Defaults to none. Only takes effect with `public_network_access_enabled = true`."
 }
 
 variable "free_tier_enabled" {
@@ -153,8 +153,8 @@ variable "burst_capacity_enabled" {
 
 variable "public_network_access_enabled" {
   type        = bool
-  default     = true
-  description = "Whether or not public network access is allowed for this Cosmos DB account."
+  default     = false
+  description = "Whether or not public network access is allowed for this Cosmos DB account. Defaults to `false`: reach the account through a private endpoint, or set this to `true` together with `ip_range_filter` and `virtual_network_rule`."
 }
 
 variable "capabilities" {
@@ -216,7 +216,12 @@ variable "role_definition_name" {
 variable "role_principal_id" {
   type        = string
   default     = ""
-  description = "Principal ID for the role assignment (can be a user, group, or service principal)."
+  description = "Object ID (UUID) of the principal for the role assignment (user, group, or service principal). Required when `enable_role` is `true`, or when `cassandra_enable` and `enable_cassandra_core` are both `true`."
+
+  validation {
+    condition     = !(var.enabled && (var.enable_role || (var.cassandra_enable && var.enable_cassandra_core))) || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.role_principal_id))
+    error_message = "role_principal_id must be a principal object ID (UUID) when enable_role is true, or when cassandra_enable and enable_cassandra_core are both true."
+  }
 }
 
 variable "delegated_management_subnet_id" {
@@ -227,9 +232,14 @@ variable "delegated_management_subnet_id" {
 
 variable "default_admin_password" {
   type        = string
-  default     = "abcd1234"
-  description = "The default admin password for the Cosmos DB account."
+  default     = null
+  description = "The initial admin password of the Cassandra managed instance cluster. No default: required when `cassandra_enable` and `enable_cassandra_core` are both `true`."
   sensitive   = true
+
+  validation {
+    condition     = !(var.enabled && var.cassandra_enable && var.enable_cassandra_core) || try(trimspace(var.default_admin_password) != "", false)
+    error_message = "default_admin_password must be set when cassandra_enable and enable_cassandra_core are true."
+  }
 }
 
 variable "virtual_network_id" {
@@ -427,17 +437,30 @@ variable "username" {
 }
 
 variable "password" {
-  default     = "cricket2001#"
+  default     = null
   type        = string
-  description = "The password for the Cosmos DB Mongo collection."
+  description = "The password of the Mongo user (`enable_mongo_user`) and of the PostgreSQL role (`postgresql_enable`). No default: required when either of them is created."
   sensitive   = true
+
+  validation {
+    condition = !(var.enabled && (
+      var.postgresql_enable ||
+      (var.mongodb_enable && var.kind == "MongoDB" && var.enable_mongo_user && try(length(var.mongodb_databases) > 0, false))
+    )) || try(trimspace(var.password) != "", false)
+    error_message = "password must be set when postgresql_enable is true or a Mongo user is created (mongodb_enable, kind = \"MongoDB\", enable_mongo_user and at least one mongodb_databases entry)."
+  }
 }
 
 variable "administrator_login_password" {
   type        = string
-  default     = "H@Sh1CoR3!"
-  description = "The password for the administrator login."
+  default     = null
+  description = "The administrator login password of the Cosmos DB for PostgreSQL cluster (and its replica). No default: required when `postgresql_enable` is `true`."
   sensitive   = true
+
+  validation {
+    condition     = !(var.enabled && var.postgresql_enable) || try(trimspace(var.administrator_login_password) != "", false)
+    error_message = "administrator_login_password must be set when postgresql_enable is true."
+  }
 }
 
 variable "coordinator_storage_quota_in_mb" {

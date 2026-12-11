@@ -40,7 +40,7 @@ usage: |-
   ```hcl
   module "cosmos-db" {
     source              = "terraform-az-modules/cosmos-db/azurerm"
-    version             = "2.0.1"
+    version             = "3.0.0"
     name                = "app"
     environment         = "test"
     location            = "canadacentral"
@@ -94,5 +94,40 @@ usage: |-
         principal_id               = "<object id>"
       }
     }
+  }
+  ```
+
+  ### Upgrading to v3.0.0
+
+  v3.0.0 changes these defaults. Plan before you apply and check each one:
+
+  - `public_network_access_enabled` now defaults to `false`. If clients reach the account over the
+    internet, set `public_network_access_enabled = true` and list their addresses in `ip_range_filter`
+    (and `virtual_network_rule` for subnets). Otherwise reach it through `private_endpoints`.
+  - `ip_range_filter` now defaults to `[]` instead of `["55.0.1.0/24"]`. If you relied on that range,
+    set it explicitly.
+  - `default_admin_password`, `password` and `administrator_login_password` have no default any more.
+    Set `default_admin_password` when `cassandra_enable` and `enable_cassandra_core` are on, `password`
+    when `postgresql_enable` is on or a Mongo user is created (`enable_mongo_user`), and
+    `administrator_login_password` when `postgresql_enable` is on. Plan fails with a validation error
+    when one is missing.
+  - If you used the old password defaults, those resources run with a password that is public in this
+    repository. Changing it is not always in place: a new `default_admin_password` replaces the
+    Cassandra cluster, and a new `password` replaces the PostgreSQL role (both `ForceNew` in azurerm).
+    The PostgreSQL `administrator_login_password` and the Mongo user `password` update in place. To
+    upgrade without replacing anything, first pass the old value explicitly (plan shows no change),
+    then rotate it in a planned change.
+
+  ```hcl
+  module "cosmos-db" {
+    source = "terraform-az-modules/cosmos-db/azurerm"
+    # ...
+    postgresql_enable            = true
+    administrator_login_password = var.cosmos_pg_admin_password # from a secret store
+    password                     = var.cosmos_pg_role_password
+
+    # Only when the account must stay reachable from the internet:
+    public_network_access_enabled = true
+    ip_range_filter               = ["203.0.113.0/24"]
   }
   ```
