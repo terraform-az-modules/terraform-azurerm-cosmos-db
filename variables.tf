@@ -216,7 +216,12 @@ variable "role_definition_name" {
 variable "role_principal_id" {
   type        = string
   default     = ""
-  description = "Principal ID for the role assignment (can be a user, group, or service principal)."
+  description = "Object ID (UUID) of the principal for the role assignment (user, group, or service principal). Required when `enable_role` is `true`, or when `cassandra_enable` and `enable_cassandra_core` are both `true`."
+
+  validation {
+    condition     = !(var.enabled && (var.enable_role || (var.cassandra_enable && var.enable_cassandra_core))) || can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.role_principal_id))
+    error_message = "role_principal_id must be a principal object ID (UUID) when enable_role is true, or when cassandra_enable and enable_cassandra_core are both true."
+  }
 }
 
 variable "delegated_management_subnet_id" {

@@ -700,3 +700,55 @@ run "disabled_needs_no_password" {
     error_message = "enabled = false creates nothing and needs no password."
   }
 }
+
+# role_principal_id is required (a UUID) wherever a role assignment uses it.
+run "role_without_principal" {
+  command = plan
+
+  variables {
+    enable_role        = true
+    virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app"
+  }
+
+  expect_failures = [var.role_principal_id]
+}
+
+run "role_with_invalid_principal" {
+  command = plan
+
+  variables {
+    enable_role        = true
+    virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app"
+    role_principal_id  = "not-a-uuid"
+  }
+
+  expect_failures = [var.role_principal_id]
+}
+
+run "cassandra_core_without_principal" {
+  command = plan
+
+  variables {
+    cassandra_enable               = true
+    enable_cassandra_core          = true
+    delegated_management_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/cassandra"
+    default_admin_password         = "Cassandra-Pass-0001!"
+  }
+
+  expect_failures = [var.role_principal_id]
+}
+
+run "role_with_principal" {
+  command = plan
+
+  variables {
+    enable_role        = true
+    virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app"
+    role_principal_id  = "44444444-4444-4444-4444-444444444444"
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.example) == 1 && azurerm_role_assignment.example[0].principal_id == "44444444-4444-4444-4444-444444444444"
+    error_message = "With a UUID set, the role assignment is created for that principal."
+  }
+}
