@@ -116,7 +116,8 @@ resource "azurerm_cosmosdb_account" "db" {
   tags = module.labels.tags
 
   depends_on = [
-    time_sleep.wait_for_rbac
+    time_sleep.wait_for_rbac,
+    azurerm_key_vault_access_policy.identity,
   ]
 }
 
@@ -190,12 +191,18 @@ resource "time_sleep" "wait_for_rbac" {
   depends_on = [azurerm_role_assignment.identity_assigned]
 }
 
+# time_sleep.wait_for_rbac had no count before the standard interfaces.
+moved {
+  from = time_sleep.wait_for_rbac
+  to   = time_sleep.wait_for_rbac[0]
+}
+
 ##-----------------------------------------------------------------------------
 ## Key Vault - Creates a key vault that will be used for encryption.
 ##-----------------------------------------------------------------------------
 resource "azurerm_key_vault_key" "kvkey" {
   #checkov:skip=CKV_AZURE_112: key_type is the caller's choice (RSA-HSM needs a Premium vault); default RSA kept for compatibility
-  depends_on      = [azurerm_role_assignment.identity_assigned, azurerm_role_assignment.rbac_keyvault_crypto_officer]
+  depends_on      = [azurerm_role_assignment.rbac_keyvault_crypto_officer]
   count           = var.enabled && var.cmk_encryption_enabled ? 1 : 0
   name            = var.resource_position_prefix ? format("kvk-%s", local.name) : format("%s-kvk", local.name)
   expiration_date = var.expiration_date
@@ -233,11 +240,23 @@ resource "azurerm_user_assigned_identity" "identity" {
 ## Below resource will assign 'Key Vault Crypto Service Encryption User' role to user assigned identity created above.
 ##-----------------------------------------------------------------------------------------------------------------------
 resource "azurerm_role_assignment" "identity_assigned" {
-  depends_on           = [azurerm_user_assigned_identity.identity]
   count                = var.enabled && var.cmk_encryption_enabled && var.key_vault_rbac_auth_enabled ? 1 : 0
   principal_id         = azurerm_user_assigned_identity.identity[0].principal_id
-  scope                = var.key_vault_id
+  scope                = azurerm_key_vault_key.kvkey[0].resource_versionless_id
   role_definition_name = "Key Vault Crypto Service Encryption User"
+}
+
+##-----------------------------------------------------------------------------
+## Key Vault access policy for the CMK identity when the vault does not use
+## RBAC (key_vault_rbac_auth_enabled = false). Without it the account cannot
+## read the key.
+##-----------------------------------------------------------------------------
+resource "azurerm_key_vault_access_policy" "identity" {
+  count           = var.enabled && var.cmk_encryption_enabled && !var.key_vault_rbac_auth_enabled ? 1 : 0
+  key_vault_id    = var.key_vault_id
+  tenant_id       = azurerm_user_assigned_identity.identity[0].tenant_id
+  object_id       = azurerm_user_assigned_identity.identity[0].principal_id
+  key_permissions = ["Get", "WrapKey", "UnwrapKey"]
 }
 
 ##-------------------------------------------------------------------------------------------------------------

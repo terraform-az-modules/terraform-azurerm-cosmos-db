@@ -12,13 +12,42 @@ resource "azurerm_management_lock" "this" {
   name       = coalesce(var.lock.name, "lock-${var.lock.kind}")
   scope      = azurerm_cosmosdb_account.db[0].id
   lock_level = var.lock.kind
-  notes      = var.lock.kind == "CanNotDelete" ? "Cannot delete the resource or its child resources." : "Cannot delete or modify the resource or its child resources."
+  notes      = "Cannot delete the resource or its child resources."
 
+  # Created last: after every other resource the module creates.
   depends_on = [
     azurerm_role_assignment.this,
     azurerm_private_endpoint.this_managed_dns_zone_groups,
     azurerm_private_endpoint.this_unmanaged_dns_zone_groups,
     azurerm_monitor_diagnostic_setting.this,
+    azurerm_private_endpoint.pep,
+    azurerm_monitor_diagnostic_setting.cosmosdb_law,
+    azurerm_role_assignment.example,
+    azurerm_cosmosdb_sql_database.example,
+    azurerm_cosmosdb_sql_container.example,
+    azurerm_cosmosdb_sql_dedicated_gateway.example,
+    azurerm_cosmosdb_sql_function.example,
+    azurerm_cosmosdb_sql_role_definition.example,
+    azurerm_cosmosdb_sql_role_assignment.example,
+    azurerm_cosmosdb_sql_stored_procedure.example,
+    azurerm_cosmosdb_sql_trigger.example,
+    azurerm_cosmosdb_mongo_database.mongo_db,
+    azurerm_cosmosdb_mongo_collection.main,
+    azurerm_cosmosdb_mongo_role_definition.example,
+    azurerm_cosmosdb_mongo_user_definition.example,
+    azurerm_cosmosdb_gremlin_database.example,
+    azurerm_cosmosdb_gremlin_graph.example,
+    azurerm_cosmosdb_cassandra_cluster.example,
+    azurerm_cosmosdb_cassandra_datacenter.example,
+    azurerm_cosmosdb_cassandra_keyspace.example,
+    azurerm_cosmosdb_cassandra_table.example,
+    azurerm_role_assignment.cassandra_subnet_network_contributor,
+    azurerm_cosmosdb_postgresql_cluster.example,
+    azurerm_cosmosdb_postgresql_cluster.replica_cluster,
+    azurerm_cosmosdb_postgresql_firewall_rule.example,
+    azurerm_cosmosdb_postgresql_node_configuration.example,
+    azurerm_cosmosdb_postgresql_role.example,
+    azurerm_private_endpoint.pep_postgres,
   ]
 }
 

@@ -922,7 +922,12 @@ variable "rotation_policy" {
 variable "key_vault_rbac_auth_enabled" {
   type        = bool
   default     = true
-  description = "Specifies whether Role-Based Access Control (RBAC) is enabled for the Key Vault."
+  description = <<DESCRIPTION
+Whether the Key Vault in `key_vault_id` uses Azure RBAC (`true`) or access policies (`false`). Used with `cmk_encryption_enabled`.
+
+- `true`: the module grants its identity `Key Vault Crypto Service Encryption User` on the key, and `Key Vault Crypto Officer` on the vault to `admin_objects_ids`.
+- `false`: the module creates a Key Vault access policy for its identity (key permissions Get, WrapKey, UnwrapKey). The identity running Terraform needs its own access policy to create the key. A vault that declares inline `access_policy` blocks (for example the terraform-azurerm-key-vault module with `access_policies` set) overwrites separate access policies on its next apply, so add the module's identity there too or use RBAC.
+DESCRIPTION
 }
 ##-----------------------------------------------------------------------------
 ## Standard interfaces (Azure module standard items 3 to 7)
@@ -936,13 +941,15 @@ variable "lock" {
   description = <<DESCRIPTION
 Management lock on the Cosmos DB account. Default `null` (no lock).
 
-- `kind` - (Required) `CanNotDelete` or `ReadOnly`.
+- `kind` - (Required) `CanNotDelete`. `ReadOnly` is not allowed: it blocks every update and POST action, including the `listKeys` call the provider makes to read the account keys and connection strings, so every later plan fails.
 - `name` - (Optional) Lock name. Defaults to `lock-<kind>`.
+
+The lock is created after every other resource of the module.
 DESCRIPTION
 
   validation {
-    condition     = var.lock == null || contains(["CanNotDelete", "ReadOnly"], try(var.lock.kind, ""))
-    error_message = "lock.kind must be CanNotDelete or ReadOnly."
+    condition     = var.lock == null || try(var.lock.kind, "") == "CanNotDelete"
+    error_message = "lock.kind must be CanNotDelete. A ReadOnly lock blocks the listKeys call the provider makes on every plan."
   }
 }
 

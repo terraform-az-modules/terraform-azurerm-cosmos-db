@@ -4,6 +4,15 @@ mock_provider "azurerm" {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.DocumentDB/databaseAccounts/cosmos-app-test-canadacentral"
     }
   }
+
+  mock_resource "azurerm_user_assigned_identity" {
+    defaults = {
+      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/uai-app-test"
+      principal_id = "11111111-1111-1111-1111-111111111111"
+      client_id    = "22222222-2222-2222-2222-222222222222"
+      tenant_id    = "33333333-3333-3333-3333-333333333333"
+    }
+  }
 }
 
 mock_provider "random" {}
@@ -203,6 +212,37 @@ run "cmk" {
     condition     = azurerm_cosmosdb_account.db[0].identity[0].type == "UserAssigned"
     error_message = "With CMK and managed_identities unset the account keeps the module's user assigned identity only."
   }
+
+  assert {
+    condition     = length(azurerm_key_vault_access_policy.identity) == 0
+    error_message = "No access policy when Key Vault uses RBAC."
+  }
+}
+
+# The CMK role is scoped to the key, not the whole vault. The key ID is known
+# only after apply, so this run applies against the mocks.
+run "cmk_role_scoped_to_key" {
+  command = apply
+
+  variables {
+    cmk_encryption_enabled      = true
+    key_vault_id                = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.KeyVault/vaults/kv-app-test"
+    key_vault_rbac_auth_enabled = true
+  }
+
+  override_resource {
+    target = azurerm_key_vault_key.kvkey
+    values = {
+      id                      = "https://kv-app-test.vault.azure.net/keys/kvk-app-test/00000000000000000000000000000000"
+      versionless_id          = "https://kv-app-test.vault.azure.net/keys/kvk-app-test"
+      resource_versionless_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.KeyVault/vaults/kv-app-test/keys/kvk-app-test"
+    }
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.identity_assigned[0].scope == azurerm_key_vault_key.kvkey[0].resource_versionless_id
+    error_message = "Key Vault Crypto Service Encryption User must be scoped to the key."
+  }
 }
 
 run "cmk_without_rbac" {
@@ -215,8 +255,23 @@ run "cmk_without_rbac" {
   }
 
   assert {
-    condition     = length(time_sleep.wait_for_rbac) == 0
-    error_message = "No RBAC wait when Key Vault uses access policies."
+    condition     = length(time_sleep.wait_for_rbac) == 0 && length(azurerm_role_assignment.identity_assigned) == 0
+    error_message = "No RBAC role or wait when Key Vault uses access policies."
+  }
+
+  assert {
+    condition     = length(azurerm_key_vault_access_policy.identity) == 1
+    error_message = "Without Key Vault RBAC the module must give its CMK identity an access policy."
+  }
+
+  assert {
+    condition     = toset(azurerm_key_vault_access_policy.identity[0].key_permissions) == toset(["Get", "WrapKey", "UnwrapKey"])
+    error_message = "The CMK access policy grants exactly Get, WrapKey and UnwrapKey on keys."
+  }
+
+  assert {
+    condition     = azurerm_key_vault_access_policy.identity[0].key_vault_id == var.key_vault_id
+    error_message = "The CMK access policy must be on key_vault_id."
   }
 }
 
@@ -350,6 +405,17 @@ run "invalid_lock_kind" {
 
   variables {
     lock = { kind = "Delete" }
+  }
+
+  expect_failures = [var.lock]
+}
+
+# ReadOnly blocks the listKeys POST the provider makes on every refresh.
+run "readonly_lock_rejected" {
+  command = plan
+
+  variables {
+    lock = { kind = "ReadOnly" }
   }
 
   expect_failures = [var.lock]
