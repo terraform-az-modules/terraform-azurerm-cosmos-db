@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.1.0] - 2026-12-11
+### :sparkles: New Features
+- [`fe547f3`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/fe547f3b498b24fc3f9901adecc54724a84c85f8) - add standard interfaces and complete example *(commit by [@tf-bot](https://github.com/tf-bot))*
+- [`0e95254`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/0e95254e21e140f027d7d6d1fbd2e9fe5e271838) - add customer_managed_key and close checkov gaps *(commit by [@tf-bot](https://github.com/tf-bot))*
+
+### :bug: Bug Fixes
+- [`93a8fe1`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/93a8fe1eabbf7ce03f25126bc6e17a053d3b86c1) - raise azurerm floor to 4.78.0 and repair examples *(commit by [@tf-bot](https://github.com/tf-bot))*
+- [`cc6f15f`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/cc6f15f167f62eea627ca5dd2f10b4a26b0799ac) - **examples**: make mongo key vault private, drop unused sql vault *(commit by [@tf-bot](https://github.com/tf-bot))*
+- [`49c895c`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/49c895c3b8dd9415302b62208dbf92543d59632a) - allow only CanNotDelete locks and scope CMK access to the key *(commit by [@tf-bot](https://github.com/tf-bot))*
+
+
 ## [v2.0.1] - 2026-08-25
 ### :bug: Bug Fixes
 - [`2d63df9`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/2d63df915e99d56c3135f9d742bb4f6b1321bc25) - fixed the version.tf
@@ -49,3 +60,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump required_version to >= 1.10.0
 [v2.0.0]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v1.0.0...v2.0.0
 [v2.0.1]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v2.0.0...v2.0.1
+[v2.1.0]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v2.0.1...v2.1.0
