@@ -1,4 +1,4 @@
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Gremlin Database resource for managing Gremlin databases
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_gremlin_database" "example" {
@@ -32,7 +32,7 @@ resource "azurerm_cosmosdb_gremlin_database" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Gremlin Graph resource for managing Gremlin graphs within the database
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_gremlin_graph" "example" {

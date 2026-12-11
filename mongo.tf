@@ -9,7 +9,7 @@ locals {
 ## Cosmos DB Mongo Database resource for managing MongoDB databases within Cosmos DB
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_mongo_database" "mongo_db" {
-  for_each            = var.kind == "MongoDB" ? { for db in var.mongodb_databases : db.name => db } : {}
+  for_each            = var.enabled && var.kind == "MongoDB" ? { for db in var.mongodb_databases : db.name => db } : {}
   name                = each.value.name
   resource_group_name = var.resource_group_name
   account_name        = azurerm_cosmosdb_account.db[0].name
@@ -29,7 +29,7 @@ resource "azurerm_cosmosdb_mongo_database" "mongo_db" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB MongoDB Collection resource for managing MongoDB collections
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_mongo_collection" "main" {
@@ -43,6 +43,7 @@ resource "azurerm_cosmosdb_mongo_collection" "main" {
         }
       ] if length(db.collections) > 0
     ]) : "${collection.db_name}.${collection.collection.name}" => collection
+    if var.enabled && var.kind == "MongoDB"
   }
 
   name                   = each.value.collection.name
@@ -85,14 +86,14 @@ resource "azurerm_cosmosdb_mongo_collection" "main" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Mongo Role Definition
 ## Refactored to support roles on ALL databases, not just the primary one.
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_mongo_role_definition" "example" {
   # Logic: Iterate over all mongo databases if enabled.
   # We use the database name as the key.
-  for_each = var.enabled && var.mongodb_enable && var.role_name != null ? { for db in var.mongodb_databases : db.name => db } : {}
+  for_each = var.enabled && var.mongodb_enable && var.kind == "MongoDB" && var.role_name != null ? { for db in var.mongodb_databases : db.name => db } : {}
 
   # Link to the specific database ID dynamically
   cosmos_mongo_database_id = azurerm_cosmosdb_mongo_database.mongo_db[each.key].id
@@ -122,11 +123,11 @@ resource "azurerm_cosmosdb_mongo_role_definition" "example" {
   }
 }
 
-##----------------------------------------------------------------------------- 
+##-----------------------------------------------------------------------------
 ## Cosmos DB Mongo User Definition resource for managing MongoDB user accounts
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_mongo_user_definition" "example" {
-  count                    = var.enabled && var.mongodb_enable && var.enable_mongo_user && local.mongo_primary_db_name != null ? 1 : 0
+  count                    = var.enabled && var.mongodb_enable && var.kind == "MongoDB" && var.enable_mongo_user && local.mongo_primary_db_name != null ? 1 : 0
   cosmos_mongo_database_id = azurerm_cosmosdb_mongo_database.mongo_db[local.mongo_primary_db_name].id
   username                 = var.username
   password                 = var.password

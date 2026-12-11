@@ -34,11 +34,17 @@ updates:
     # Overrides default major/minor/patch labels
     labels:
       - "dependencies"
-    # Allow up to 3 open pull requests for pip dependencies
+    # Allow up to 3 open pull requests for Terraform module updates
     open-pull-requests-limit: 3
 
   - package-ecosystem: "terraform" # See documentation for possible values
-    directory: "/examples/complete" # Location of package manifests
+    directories: # Every example dir with module calls
+      - "/examples/casandra_database"
+      - "/examples/complete"
+      - "/examples/gremlin_database"
+      - "/examples/mongo_database"
+      - "/examples/postgresql_database"
+      - "/examples/sql_database"
     schedule:
       interval: "daily"
     # Add assignees
@@ -51,5 +57,5 @@ updates:
     # Overrides default major/minor/patch labels
     labels:
       - "dependencies"
-    # Allow up to 3 open pull requests for pip dependencies
+    # Allow up to 3 open pull requests for Terraform module updates
     open-pull-requests-limit: 3

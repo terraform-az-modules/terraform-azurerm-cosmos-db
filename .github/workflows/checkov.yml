@@ -9,8 +9,17 @@ on:
 jobs:
   checkov:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+      pull-requests: write
     uses: clouddrove/github-shared-workflows/.github/workflows/security-checkov.yml@v2
     with:
       directory: '.'
-      continue_on_error: 'true'
-      skip_check: 'CKV_TF_1, CKV_AZURE_140, CKV_AZURE_101, CKV_AZURE_99, CKV_AZURE_112, CKV_AZURE_140, CKV_AZURE_101, CKV_AZURE_112'
+      continue_on_error: 'false'
+      # CKV_AZURE_99/101/140 and CKV_AZURE_112 also carry inline skips with
+      # their reasons (main.tf). They stay here until
+      # clouddrove/github-shared-workflows#468 stops counting inline-skipped
+      # checks as issues; then this goes back to CKV_TF_1 only.
+      skip_check: 'CKV_TF_1,CKV_AZURE_99,CKV_AZURE_101,CKV_AZURE_140,CKV_AZURE_112'

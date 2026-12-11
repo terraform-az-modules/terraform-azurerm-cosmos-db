@@ -9,6 +9,11 @@ jobs:
 # Update 'Job name' and 'terraform_directory' as needed based on the module structure.
   basic-example:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
     uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
     with:
       provider: 'azurerm'
@@ -18,8 +23,29 @@ jobs:
       AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
 
+  complete-example:
+    if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
+    uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
+    with:
+      provider: 'azurerm'
+      terraform_directory: 'examples/complete'
+      target_branch: 'master'
+    secrets:
+      AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+
   casandra-example:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
     uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
     with:
       provider: 'azurerm'
@@ -31,6 +57,11 @@ jobs:
 
   gremlin-example:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
     uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
     with:
       provider: 'azurerm'
@@ -42,6 +73,11 @@ jobs:
 
   mongo-example:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
     uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
     with:
       provider: 'azurerm'
@@ -51,12 +87,17 @@ jobs:
       AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
 
-  postgressql-example:
+  postgresql-example:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
     uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
     with:
       provider: 'azurerm'
-      terraform_directory: 'examples/postgressql_database'
+      terraform_directory: 'examples/postgresql_database'
       target_branch: 'master'
     secrets:
       AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
@@ -64,6 +105,11 @@ jobs:
 
   sql-example:
     if: github.actor != 'dependabot[bot]'
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      issues: write
     uses: clouddrove/github-shared-workflows/.github/workflows/tf-diff-checks.yml@v2
     with:
       provider: 'azurerm'

@@ -66,4 +66,38 @@ locals {
     var.capabilities,
     lookup(local.api_capabilities, local.effective_api_type, [])
   ))
+
+  # Role definition IDs contain this path; anything else is a role name.
+  role_definition_resource_substring = "/providers/Microsoft.Authorization/roleDefinitions"
+
+  # Managed identities (standard item 7), backwards compatible with the
+  # CMK-driven identity the module always set.
+  managed_identities_set = var.managed_identities.system_assigned || length(var.managed_identities.user_assigned_resource_ids) > 0
+
+  # Customer managed key: the module's own key and identity
+  # (cmk_encryption_enabled) or an existing key (customer_managed_key).
+  cmk_uai_given = var.customer_managed_key != null ? var.customer_managed_key.user_assigned_identity != null : false
+  cmk_identity_id = (
+    var.enabled && var.cmk_encryption_enabled ? azurerm_user_assigned_identity.identity[0].id :
+    var.enabled && local.cmk_uai_given ? var.customer_managed_key.user_assigned_identity.resource_id :
+    null
+  )
+  cmk_key_versionless_id = (
+    var.enabled && var.cmk_encryption_enabled ? azurerm_key_vault_key.kvkey[0].versionless_id :
+    var.enabled && var.customer_managed_key != null ? data.azurerm_key_vault_key.cmk[0].versionless_id :
+    null
+  )
+  # Built from input flags, so the list length is known at plan.
+  cmk_identity_ids = (var.enabled && var.cmk_encryption_enabled) || (var.enabled && local.cmk_uai_given) ? [local.cmk_identity_id] : []
+  system_assigned  = local.managed_identities_set ? var.managed_identities.system_assigned : !(var.cmk_encryption_enabled || local.cmk_uai_given)
+  user_assigned_identity_ids = distinct(concat(
+    local.managed_identities_set ? tolist(var.managed_identities.user_assigned_resource_ids) : [],
+    local.cmk_identity_ids,
+  ))
+  # Built from inputs only, so the type is known at plan.
+  has_user_assigned = (local.managed_identities_set && length(var.managed_identities.user_assigned_resource_ids) > 0) || (var.enabled && (var.cmk_encryption_enabled || local.cmk_uai_given))
+  identity_type = join(", ", compact([
+    local.system_assigned ? "SystemAssigned" : "",
+    local.has_user_assigned ? "UserAssigned" : "",
+  ]))
 }

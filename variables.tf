@@ -346,7 +346,6 @@ variable "unique_key_path" {
   description = "Paths for the unique key constraint."
 }
 
-
 variable "partition_key_version" {
   type        = number
   default     = 1
@@ -588,8 +587,9 @@ variable "permissions_data_actions" {
 }
 
 variable "role_type" {
-  type    = string
-  default = "CustomRole"
+  description = "Type of the Cosmos DB SQL role definition: BuiltInRole or CustomRole."
+  type        = string
+  default     = "CustomRole"
 }
 
 variable "operation_type" {
@@ -614,7 +614,7 @@ variable "postgresql_node_configurations" {
   description = "A map of PostgreSQL node configurations (key = configuration name, value = configuration value)."
   type        = map(string)
   default     = {}
-  # Example input: 
+  # Example input:
   # {
   #   "array_nulls"     = "on"
   #   "backslash_quote" = "on"
@@ -676,8 +676,9 @@ variable "sql_partition_key_version" {
 }
 
 variable "partition_key_path" {
-  type    = string
-  default = "/Example"
+  description = "Partition key path of the Gremlin graph."
+  type        = string
+  default     = "/Example"
 }
 
 variable "index_policy_settings" {
@@ -783,18 +784,6 @@ variable "virtual_network_rule" {
   description = "List of virtual network rules for Cosmos DB"
 }
 
-variable "diagnostic_logs" {
-  type        = list(string)
-  default     = ["DataPlaneRequests", "ControlPlaneRequests"]
-  description = "List of diagnostic log categories to enable"
-}
-
-variable "diagnostic_metrics" {
-  type        = list(string)
-  default     = ["Requests"]
-  description = "List of diagnostic metrics to enable"
-}
-
 variable "enable_cors" {
   type        = bool
   default     = false
@@ -810,11 +799,6 @@ variable "allowed_methods" {
 ##-----------------------------------------------------------------------------
 ## Private Endpoint Variables
 ##-----------------------------------------------------------------------------
-variable "enable_private_endpoint" {
-  type        = bool
-  default     = false
-  description = "Flag to enable creation of private endpoint"
-}
 
 variable "enable_private_endpoint_pgsql" {
   type        = bool
@@ -832,21 +816,6 @@ variable "private_dns_zone_ids" {
   type        = string
   default     = null
   description = "List of private DNS zone IDs to link with the private endpoint."
-}
-
-##-----------------------------------------------------------------------------
-## Diagnostics Variables
-##-----------------------------------------------------------------------------
-variable "diagnostic_settings_enabled" {
-  type        = bool
-  default     = false
-  description = "Flag to enable/disable diagnostic settings"
-}
-
-variable "log_analytics_workspace_id" {
-  type        = string
-  default     = null
-  description = "The ID of the Log Analytics Workspace to send diagnostics to."
 }
 
 ##-----------------------------------------------------------------------------
@@ -899,8 +868,9 @@ variable "cmk_encryption_enabled" {
 }
 
 variable "key_vault_id" {
-  type    = string
-  default = null
+  description = "ID of the Key Vault that holds the customer managed key. Required when cmk_encryption_enabled is true."
+  type        = string
+  default     = null
 }
 
 variable "expiration_date" {
@@ -940,6 +910,7 @@ variable "rotation_policy_enabled" {
 }
 
 variable "rotation_policy" {
+  description = "Rotation policies for the customer managed key, used when rotation_policy_enabled is true."
   type = map(object({
     time_before_expiry   = string
     expire_after         = string
@@ -951,5 +922,213 @@ variable "rotation_policy" {
 variable "key_vault_rbac_auth_enabled" {
   type        = bool
   default     = true
-  description = "Specifies whether Role-Based Access Control (RBAC) is enabled for the Key Vault."
+  description = <<DESCRIPTION
+Whether the Key Vault in `key_vault_id` uses Azure RBAC (`true`) or access policies (`false`). Used with `cmk_encryption_enabled`.
+
+- `true`: the module grants its identity `Key Vault Crypto Service Encryption User` on the key, and `Key Vault Crypto Officer` on the vault to `admin_objects_ids`.
+- `false`: the module creates a Key Vault access policy for its identity (key permissions Get, WrapKey, UnwrapKey). The identity running Terraform needs its own access policy to create the key. A vault that declares inline `access_policy` blocks (for example the terraform-azurerm-key-vault module with `access_policies` set) overwrites separate access policies on its next apply, so add the module's identity there too or use RBAC.
+DESCRIPTION
+}
+##-----------------------------------------------------------------------------
+## Standard interfaces (Azure module standard items 3 to 7)
+##-----------------------------------------------------------------------------
+variable "lock" {
+  type = object({
+    kind = string
+    name = optional(string, null)
+  })
+  default     = null
+  description = <<DESCRIPTION
+Management lock on the Cosmos DB account. Default `null` (no lock).
+
+- `kind` - (Required) `CanNotDelete`. `ReadOnly` is not allowed: it blocks every update and POST action, including the `listKeys` call the provider makes to read the account keys and connection strings, so every later plan fails.
+- `name` - (Optional) Lock name. Defaults to `lock-<kind>`.
+
+The lock is created after every other resource of the module.
+DESCRIPTION
+
+  validation {
+    condition     = var.lock == null || try(var.lock.kind, "") == "CanNotDelete"
+    error_message = "lock.kind must be CanNotDelete. A ReadOnly lock blocks the listKeys call the provider makes on every plan."
+  }
+}
+
+variable "role_assignments" {
+  type = map(object({
+    role_definition_id_or_name             = string
+    principal_id                           = string
+    description                            = optional(string, null)
+    skip_service_principal_aad_check       = optional(bool, false)
+    condition                              = optional(string, null)
+    condition_version                      = optional(string, null)
+    delegated_managed_identity_resource_id = optional(string, null)
+    principal_type                         = optional(string, null)
+  }))
+  default     = {}
+  nullable    = false
+  description = <<DESCRIPTION
+Azure RBAC role assignments on the Cosmos DB account, keyed by any static name.
+
+- `role_definition_id_or_name` - (Required) Role definition ID (`/providers/Microsoft.Authorization/roleDefinitions/...`) or built-in role name, e.g. `Cosmos DB Account Reader Role`.
+- `principal_id` - (Required) Object ID of the user, group or service principal.
+- `description` - (Optional) Description of the assignment.
+- `skip_service_principal_aad_check` - (Optional) Skip the Entra ID check for a new service principal. Default `false`.
+- `condition` - (Optional) ABAC condition.
+- `condition_version` - (Optional) Condition version, `2.0`.
+- `delegated_managed_identity_resource_id` - (Optional) Delegated managed identity resource ID (cross tenant).
+- `principal_type` - (Optional) `User`, `Group` or `ServicePrincipal`.
+DESCRIPTION
+
+  validation {
+    condition     = alltrue([for k, v in var.role_assignments : v.principal_type == null || contains(["User", "Group", "ServicePrincipal"], coalesce(v.principal_type, "User"))])
+    error_message = "role_assignments[*].principal_type must be User, Group or ServicePrincipal."
+  }
+
+  validation {
+    condition     = alltrue([for k, v in var.role_assignments : v.condition_version == null || v.condition_version == "2.0"])
+    error_message = "role_assignments[*].condition_version must be 2.0."
+  }
+}
+
+variable "diagnostic_settings" {
+  type = map(object({
+    name                                     = optional(string, null)
+    log_categories                           = optional(set(string), [])
+    log_groups                               = optional(set(string), ["allLogs"])
+    metric_categories                        = optional(set(string), ["Requests"])
+    log_analytics_destination_type           = optional(string, "Dedicated")
+    workspace_resource_id                    = optional(string, null)
+    storage_account_resource_id              = optional(string, null)
+    event_hub_authorization_rule_resource_id = optional(string, null)
+    event_hub_name                           = optional(string, null)
+    marketplace_partner_resource_id          = optional(string, null)
+  }))
+  default     = {}
+  nullable    = false
+  description = <<DESCRIPTION
+Diagnostic settings for the Cosmos DB account, keyed by any static name. Each needs at least one destination.
+
+- `name` - (Optional) Setting name. Defaults to a name built from the key and the module name.
+- `log_categories` - (Optional) Log categories, e.g. `DataPlaneRequests`. Default `[]`.
+- `log_groups` - (Optional) Log category groups, `allLogs` or `audit`. Default `["allLogs"]`. Set `[]` when using `log_categories`.
+- `metric_categories` - (Optional) Metric categories. Default `["Requests"]`.
+- `log_analytics_destination_type` - (Optional) `Dedicated` (resource specific tables) or `AzureDiagnostics`. Default `Dedicated`.
+- `workspace_resource_id` - (Optional) Log Analytics workspace ID.
+- `storage_account_resource_id` - (Optional) Storage account ID.
+- `event_hub_authorization_rule_resource_id` - (Optional) Event Hub namespace authorization rule ID.
+- `event_hub_name` - (Optional) Event Hub name. Defaults to one per category when unset.
+- `marketplace_partner_resource_id` - (Optional) Marketplace partner solution ID.
+DESCRIPTION
+
+  validation {
+    condition = alltrue([for k, v in var.diagnostic_settings :
+      v.workspace_resource_id != null || v.storage_account_resource_id != null || v.event_hub_authorization_rule_resource_id != null || v.marketplace_partner_resource_id != null
+    ])
+    error_message = "Each diagnostic_settings entry needs a workspace, storage account, event hub or marketplace partner destination."
+  }
+
+  validation {
+    condition     = alltrue([for k, v in var.diagnostic_settings : contains(["Dedicated", "AzureDiagnostics"], v.log_analytics_destination_type)])
+    error_message = "diagnostic_settings[*].log_analytics_destination_type must be Dedicated or AzureDiagnostics."
+  }
+
+  validation {
+    condition     = alltrue([for k, v in var.diagnostic_settings : alltrue([for g in v.log_groups : contains(["allLogs", "audit"], g)])])
+    error_message = "diagnostic_settings[*].log_groups may contain allLogs and audit only."
+  }
+}
+
+variable "private_endpoints" {
+  type = map(object({
+    name                            = optional(string, null)
+    subnet_resource_id              = string
+    subresource_name                = optional(string, null)
+    private_dns_zone_group_name     = optional(string, "default")
+    private_dns_zone_resource_ids   = optional(set(string), [])
+    private_service_connection_name = optional(string, null)
+    network_interface_name          = optional(string, null)
+    location                        = optional(string, null)
+    resource_group_name             = optional(string, null)
+    tags                            = optional(map(string), null)
+  }))
+  default     = {}
+  nullable    = false
+  description = <<DESCRIPTION
+Private endpoints for the Cosmos DB account, keyed by any static name.
+
+- `name` - (Optional) Endpoint name. Defaults to a name built from the key and the module name.
+- `subnet_resource_id` - (Required) Subnet ID for the endpoint.
+- `subresource_name` - (Optional) `Sql`, `MongoDB`, `Cassandra`, `Gremlin`, `Table` or `SqlDedicated`. Defaults to the account's API.
+- `private_dns_zone_group_name` - (Optional) DNS zone group name. Default `default`.
+- `private_dns_zone_resource_ids` - (Optional) Private DNS zone IDs, e.g. `privatelink.documents.azure.com`. Default `[]` (no zone group).
+- `private_service_connection_name` - (Optional) Private service connection name.
+- `network_interface_name` - (Optional) Custom NIC name.
+- `location` - (Optional) Endpoint region. Defaults to `var.location`.
+- `resource_group_name` - (Optional) Endpoint resource group. Defaults to `var.resource_group_name`.
+- `tags` - (Optional) Tags. Defaults to the module tags.
+DESCRIPTION
+
+  validation {
+    condition     = alltrue([for k, v in var.private_endpoints : v.subresource_name == null || contains(["Sql", "SqlDedicated", "MongoDB", "Cassandra", "Gremlin", "Table"], coalesce(v.subresource_name, "Sql"))])
+    error_message = "private_endpoints[*].subresource_name must be Sql, SqlDedicated, MongoDB, Cassandra, Gremlin or Table."
+  }
+
+  validation {
+    condition     = alltrue([for k, v in var.private_endpoints : can(regex("(?i)^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.Network/virtualNetworks/[^/]+/subnets/[^/]+$", v.subnet_resource_id))])
+    error_message = "private_endpoints[*].subnet_resource_id must be a subnet resource ID."
+  }
+}
+
+variable "private_endpoints_manage_dns_zone_group" {
+  type        = bool
+  default     = true
+  nullable    = false
+  description = "Whether the module manages the private DNS zone group of each endpoint in `private_endpoints`. Set `false` when Azure Policy or another tool manages the zone groups."
+}
+
+variable "managed_identities" {
+  type = object({
+    system_assigned            = optional(bool, false)
+    user_assigned_resource_ids = optional(set(string), [])
+  })
+  default     = {}
+  nullable    = false
+  description = <<DESCRIPTION
+Managed identities of the Cosmos DB account.
+
+- `system_assigned` - (Optional) Turn on the system assigned identity. Default `false`.
+- `user_assigned_resource_ids` - (Optional) User assigned identity IDs. Default `[]`.
+
+Left at the default `{}`, the account keeps its earlier behaviour: system assigned without CMK, the module's own user assigned identity with CMK. The module's CMK identity is always added when `cmk_encryption_enabled = true`.
+DESCRIPTION
+}
+
+variable "customer_managed_key" {
+  type = object({
+    key_vault_resource_id = string
+    key_name              = string
+    user_assigned_identity = optional(object({
+      resource_id = string
+    }), null)
+  })
+  default     = null
+  description = <<DESCRIPTION
+Customer managed key from an existing Key Vault key (standard item 8). Default `null` (no CMK from this input).
+
+- `key_vault_resource_id` - (Required) Resource ID of the Key Vault that holds the key.
+- `key_name` - (Required) Name of the key. Cosmos DB takes a versionless key, so the newest version is always used.
+- `user_assigned_identity` - (Optional) Identity that reads the key. `resource_id` is attached to the account and set as its default identity. Left `null`, Azure uses the Cosmos DB first party identity.
+
+The caller grants the identity access to the key (for example `Key Vault Crypto Service Encryption User`). Use this or `cmk_encryption_enabled` (the module creates the key and identity), not both.
+DESCRIPTION
+
+  validation {
+    condition     = var.customer_managed_key == null || !var.cmk_encryption_enabled
+    error_message = "Set either customer_managed_key or cmk_encryption_enabled, not both."
+  }
+
+  validation {
+    condition     = var.customer_managed_key == null ? true : can(regex("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.KeyVault/vaults/[^/]+$", var.customer_managed_key.key_vault_resource_id))
+    error_message = "customer_managed_key.key_vault_resource_id must be a Key Vault resource ID."
+  }
 }

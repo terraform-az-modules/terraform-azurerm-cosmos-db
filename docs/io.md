@@ -148,4 +148,3 @@
 | mongo\_database\_names | Mongo databases created (if any). |
 | sql\_container\_name | SQL container name (if created). |
 | sql\_database\_name | SQL database name (if created). |
-
