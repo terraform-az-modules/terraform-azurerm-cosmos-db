@@ -518,3 +518,237 @@ run "customer_managed_key_and_module_cmk" {
 
   expect_failures = [var.customer_managed_key]
 }
+
+# v3.0.0 secure defaults (issue #23): no public access, no allowed IP range,
+# no password defaults, and nothing that needs a password is created.
+run "secure_defaults" {
+  command = plan
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].public_network_access_enabled == false
+    error_message = "Public network access must be off by default."
+  }
+
+  assert {
+    condition     = length(azurerm_cosmosdb_account.db[0].ip_range_filter) == 0
+    error_message = "ip_range_filter must be empty by default."
+  }
+
+  assert {
+    condition     = var.default_admin_password == null && var.password == null && var.administrator_login_password == null
+    error_message = "The password inputs must have no default."
+  }
+
+  assert {
+    condition = (
+      length(azurerm_cosmosdb_cassandra_cluster.example) == 0 &&
+      length(azurerm_cosmosdb_postgresql_cluster.example) == 0 &&
+      length(azurerm_cosmosdb_postgresql_role.example) == 0 &&
+      length(azurerm_cosmosdb_mongo_user_definition.example) == 0
+    )
+    error_message = "No resource that needs a password is created by default."
+  }
+}
+
+run "public_access_opt_in" {
+  command = plan
+
+  variables {
+    public_network_access_enabled = true
+    ip_range_filter               = ["203.0.113.0/24"]
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_account.db[0].public_network_access_enabled == true
+    error_message = "public_network_access_enabled = true must reach the account."
+  }
+
+  assert {
+    condition     = contains(tolist(azurerm_cosmosdb_account.db[0].ip_range_filter), "203.0.113.0/24")
+    error_message = "ip_range_filter must reach the account."
+  }
+}
+
+run "postgresql_without_passwords" {
+  command = plan
+
+  variables {
+    postgresql_enable = true
+  }
+
+  expect_failures = [var.administrator_login_password, var.password]
+}
+
+run "postgresql_blank_password" {
+  command = plan
+
+  variables {
+    postgresql_enable            = true
+    administrator_login_password = "Admin-Pass-0001!"
+    password                     = "   "
+  }
+
+  expect_failures = [var.password]
+}
+
+run "postgresql_with_passwords" {
+  command = plan
+
+  variables {
+    postgresql_enable            = true
+    administrator_login_password = "Admin-Pass-0001!"
+    password                     = "Role-Pass-0001!"
+  }
+
+  assert {
+    condition     = length(azurerm_cosmosdb_postgresql_cluster.example) == 1 && length(azurerm_cosmosdb_postgresql_role.example) == 1
+    error_message = "With both passwords set, the PostgreSQL cluster and role are created."
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_postgresql_cluster.example[0].administrator_login_password == "Admin-Pass-0001!" && azurerm_cosmosdb_postgresql_role.example[0].password == "Role-Pass-0001!"
+    error_message = "The passwords must reach the cluster and the role."
+  }
+}
+
+run "cassandra_core_without_password" {
+  command = plan
+
+  variables {
+    cassandra_enable               = true
+    enable_cassandra_core          = true
+    delegated_management_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/cassandra"
+    role_principal_id              = "44444444-4444-4444-4444-444444444444"
+  }
+
+  expect_failures = [var.default_admin_password]
+}
+
+run "cassandra_core_with_password" {
+  command = plan
+
+  variables {
+    cassandra_enable               = true
+    enable_cassandra_core          = true
+    delegated_management_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/cassandra"
+    role_principal_id              = "44444444-4444-4444-4444-444444444444"
+    default_admin_password         = "Cassandra-Pass-0001!"
+  }
+
+  assert {
+    condition     = azurerm_cosmosdb_cassandra_cluster.example[0].default_admin_password == "Cassandra-Pass-0001!"
+    error_message = "default_admin_password must reach the Cassandra cluster."
+  }
+}
+
+# Cassandra without the managed instance cluster needs no admin password.
+run "cassandra_without_core_needs_no_password" {
+  command = plan
+
+  variables {
+    cassandra_enable = true
+  }
+
+  assert {
+    condition     = length(azurerm_cosmosdb_cassandra_cluster.example) == 0
+    error_message = "No Cassandra cluster without enable_cassandra_core."
+  }
+}
+
+run "mongo_user_without_password" {
+  command = plan
+
+  variables {
+    mongodb_enable    = true
+    kind              = "MongoDB"
+    enable_mongo_user = true
+    mongodb_databases = [{ name = "app" }]
+  }
+
+  expect_failures = [var.password]
+}
+
+run "mongo_user_with_password" {
+  command = plan
+
+  variables {
+    mongodb_enable    = true
+    kind              = "MongoDB"
+    enable_mongo_user = true
+    mongodb_databases = [{ name = "app" }]
+    password          = "Mongo-Pass-0001!"
+  }
+
+  assert {
+    condition     = length(azurerm_cosmosdb_mongo_user_definition.example) == 1
+    error_message = "With a password set, the Mongo user is created."
+  }
+}
+
+run "disabled_needs_no_password" {
+  command = plan
+
+  variables {
+    enabled               = false
+    postgresql_enable     = true
+    cassandra_enable      = true
+    enable_cassandra_core = true
+  }
+
+  assert {
+    condition     = length(azurerm_cosmosdb_postgresql_cluster.example) == 0 && length(azurerm_cosmosdb_cassandra_cluster.example) == 0
+    error_message = "enabled = false creates nothing and needs no password."
+  }
+}
+
+# role_principal_id is required (a UUID) wherever a role assignment uses it.
+run "role_without_principal" {
+  command = plan
+
+  variables {
+    enable_role        = true
+    virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app"
+  }
+
+  expect_failures = [var.role_principal_id]
+}
+
+run "role_with_invalid_principal" {
+  command = plan
+
+  variables {
+    enable_role        = true
+    virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app"
+    role_principal_id  = "not-a-uuid"
+  }
+
+  expect_failures = [var.role_principal_id]
+}
+
+run "cassandra_core_without_principal" {
+  command = plan
+
+  variables {
+    cassandra_enable               = true
+    enable_cassandra_core          = true
+    delegated_management_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/cassandra"
+    default_admin_password         = "Cassandra-Pass-0001!"
+  }
+
+  expect_failures = [var.role_principal_id]
+}
+
+run "role_with_principal" {
+  command = plan
+
+  variables {
+    enable_role        = true
+    virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-app-test/providers/Microsoft.Network/virtualNetworks/vnet-app"
+    role_principal_id  = "44444444-4444-4444-4444-444444444444"
+  }
+
+  assert {
+    condition     = length(azurerm_role_assignment.example) == 1 && azurerm_role_assignment.example[0].principal_id == "44444444-4444-4444-4444-444444444444"
+    error_message = "With a UUID set, the role assignment is created for that principal."
+  }
+}

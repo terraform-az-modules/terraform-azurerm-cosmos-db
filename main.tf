@@ -17,8 +17,6 @@ module "labels" {
 ## Cosmos DB Account resource for managing the Azure Cosmos DB instance
 ##-----------------------------------------------------------------------------
 resource "azurerm_cosmosdb_account" "db" {
-  #checkov:skip=CKV_AZURE_99: public access stays on by default until the next major (#23); callers turn it off with public_network_access_enabled = false
-  #checkov:skip=CKV_AZURE_101: public access stays on by default until the next major (#23); callers turn it off with public_network_access_enabled = false
   #checkov:skip=CKV_AZURE_140: checkov reads the removed local_authentication_disabled argument; the module sets local_authentication_enabled = false by default
   count                                 = var.enabled ? 1 : 0
   name                                  = var.resource_position_prefix ? format("cosmos-%s", local.name) : format("%s-cosmos", local.name)
