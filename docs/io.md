@@ -160,3 +160,4 @@
 | sql\_container\_name | SQL container name (if created). |
 | sql\_database\_name | SQL database name (if created). |
 | system\_assigned\_principal\_id | Principal ID of the account's system assigned identity, null when it has none. |
+
