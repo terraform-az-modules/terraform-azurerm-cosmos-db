@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.0.0] - 2026-12-14
+### :boom: BREAKING CHANGES
+- due to [`990fc21`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/990fc21b3b66ed3e91a4ff9ad3b6ad92c83a8087) - remove password defaults and make the account private by default *(PR [#24](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/pull/24) by [@tf-bot](https://github.com/tf-bot))*:
+
+  public_network_access_enabled defaults to false and  
+  ip_range_filter to []. Callers that reach the account over the internet  
+  must set both. default_admin_password, password and  
+  administrator_login_password have no default: callers that turn on  
+  Cassandra core, PostgreSQL or a Mongo user must pass them. Changing  
+  default_admin_password replaces the Cassandra cluster and changing  
+  password replaces the PostgreSQL role, so pass the old value first and  
+  rotate it in a planned change.  
+  Closes #23  
+  * fix: require a UUID role_principal_id where a role uses it  
+  role_principal_id defaulted to "" and was passed as principal_id by  
+  the Cassandra core network role and by enable_role, so the plan failed  
+  late with "expected principal_id to be a valid UUID". A validation now  
+  fails it at plan with a clear message. Unknown values (data sources)  
+  still pass. Adds three expect_failures runs and one passing run.  
+  * docs: describe when role_principal_id is required
+
+
+### :sparkles: New Features
+- [`990fc21`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/990fc21b3b66ed3e91a4ff9ad3b6ad92c83a8087) - remove password defaults and make the account private by default *(PR [#24](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/pull/24) by [@tf-bot](https://github.com/tf-bot))*
+  - :arrow_lower_right: *addresses issue [#23](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/issues/23) opened by [@tf-bot](https://github.com/tf-bot)*
+
+
 ## [v2.1.0] - 2026-12-11
 ### :sparkles: New Features
 - [`fe547f3`](https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/commit/fe547f3b498b24fc3f9901adecc54724a84c85f8) - add standard interfaces and complete example *(commit by [@tf-bot](https://github.com/tf-bot))*
@@ -61,3 +88,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.0.0]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v1.0.0...v2.0.0
 [v2.0.1]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v2.0.0...v2.0.1
 [v2.1.0]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v2.0.1...v2.1.0
+[v3.0.0]: https://github.com/terraform-az-modules/terraform-azurerm-cosmos-db/compare/v2.1.0...v3.0.0
